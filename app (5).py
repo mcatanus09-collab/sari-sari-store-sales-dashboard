@@ -4,6 +4,7 @@ import pandas as pd
 import plotly.express as px
 from pathlib import Path
 
+# PAGE CONFIGURATION
 st.set_page_config(
     page_title="Sari-Sari Store Dashboard",
     page_icon="🛒",
@@ -17,52 +18,80 @@ st.caption(
     "Agusan del Sur | August–November 2026"
 )
 
+# LOAD DATA
 @st.cache_data
 def load_data():
     path = Path(__file__).parent / "sales_data.csv"
     data = pd.read_csv(path)
-    data["Date"] = pd.to_datetime(data["Date"])
+
+    data["Date"] = pd.to_datetime(
+        data["Date"],
+        errors="coerce"
+    )
+
+    for col in ["Sales", "Total", "Sobra"]:
+        data[col] = pd.to_numeric(
+            data[col],
+            errors="coerce"
+        )
+
+    data["Month"] = (
+        data["Month"]
+        .astype(str)
+        .str.strip()
+        .str.title()
+    )
+
+    data = data.dropna(
+        subset=["Date", "Sales", "Total", "Sobra"]
+    )
+
     return data.sort_values("Date")
 
+
 df = load_data()
 
+# MONTH FILTER
 month_order = [
-    "August", "September", "October", "November"
+    "August",
+    "September",
+    "October",
+    "November"
+]
+
+available_months = [
+    month for month in month_order
+    if month in df["Month"].unique()
 ]
 
 st.sidebar.header("Dashboard Filters")
 
-selected_months = st.sidebar.multiselect(
-    "Select Month",
-    month_order,
-    default=month_order
-)
-
-data = df[df["Month"].isin(selected_months)].copy()
-
-if data.empty:
-    st.warning("Please select at least one month.")
+if not available_months:
+    st.error(
+        "No available months found. "
+        "Please check sales_data.csv."
+    )
     st.stop()
-df = load_data()
-
-month_order = [
-    "August", "September", "October", "November"
-]
-
-st.sidebar.header("Dashboard Filters")
 
 selected_months = st.sidebar.multiselect(
     "Select Month",
-    month_order,
-    default=month_order
+    options=available_months,
+    default=available_months,
+    key="sales_month_filter"
 )
 
-data = df[df["Month"].isin(selected_months)].copy()
-
-if data.empty:
+if not selected_months:
     st.warning("Please select at least one month.")
     st.stop()
-    
+
+data = df[
+    df["Month"].isin(selected_months)
+].copy()
+
+if data.empty:
+    st.warning("No sales records found.")
+    st.stop()
+
 # KEY PERFORMANCE INDICATORS
 st.subheader("Overall Sales Performance")
 
@@ -189,6 +218,7 @@ b.metric(
 st.subheader("Daily Financial Records")
 
 display_data = data.copy()
+
 display_data["Date"] = display_data["Date"].dt.strftime(
     "%B %d, %Y"
 )
@@ -200,7 +230,9 @@ st.dataframe(
 )
 
 # DOWNLOAD FILTERED RECORDS
-csv_data = data.to_csv(index=False).encode("utf-8")
+csv_data = data.to_csv(
+    index=False
+).encode("utf-8")
 
 st.download_button(
     label="Download Filtered Sales Records",
@@ -209,7 +241,9 @@ st.download_button(
     mime="text/csv"
 )
 
+# FOOTER
 st.caption(
     "Note: Sobra is treated as recorded profit. "
     "No expenses or additional accounting values are inferred."
 )
+
