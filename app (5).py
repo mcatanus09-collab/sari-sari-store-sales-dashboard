@@ -43,57 +43,26 @@ data = df[df["Month"].isin(selected_months)].copy()
 if data.empty:
     st.warning("Please select at least one month.")
     st.stop()
-
-
 df = load_data()
 
-# Month filter
 month_order = [
-    "August",
-    "September",
-    "October",
-    "November"
-]
-
-# Ensure Month column is properly formatted
-df["Month"] = df["Month"].astype(str).str.strip().str.title()
-
-# Get months that actually exist in the dataset
-available_months = [
-    month for month in month_order
-    if month in df["Month"].unique()
+    "August", "September", "October", "November"
 ]
 
 st.sidebar.header("Dashboard Filters")
 
-if not available_months:
-    st.error(
-        "No available months found. "
-        "Please check the Month column in sales_data.csv."
-    )
-    st.stop()
-
 selected_months = st.sidebar.multiselect(
     "Select Month",
-    options=available_months,
-    default=available_months,
-    key="month_filter",
-    placeholder="Choose month..."
+    month_order,
+    default=month_order
 )
 
-if not selected_months:
-    st.warning("Please select at least one month.")
-    st.stop()
-
-# Filter records based on selected months
-data = df[
-    df["Month"].isin(selected_months)
-].copy()
+data = df[df["Month"].isin(selected_months)].copy()
 
 if data.empty:
-    st.warning("No sales records found for the selected month.")
+    st.warning("Please select at least one month.")
     st.stop()
-
+    
 # KEY PERFORMANCE INDICATORS
 st.subheader("Overall Sales Performance")
 
